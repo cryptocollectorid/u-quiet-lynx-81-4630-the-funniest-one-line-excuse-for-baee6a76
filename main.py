@@ -12,44 +12,24 @@ LINE = (
 )
 
 
-def validate(line: str) -> str:
-    """Return the line if it satisfies the one-line entry gate."""
-    if not isinstance(line, str):
-        raise TypeError("entry must be text")
-    cleaned = line.strip()
-    if not cleaned:
-        raise ValueError("entry must not be empty")
-    if "\n" in cleaned or "\r" in cleaned:
-        raise ValueError("entry must be exactly one line")
-    if not 1 <= len(cleaned) <= 200:
-        raise ValueError(f"entry must be 1-200 characters, got {len(cleaned)}")
-    # Ensure the text round-trips as UTF-8 before writing it anywhere.
-    cleaned.encode("utf-8").decode("utf-8")
-    return cleaned
-
-
-def write_entry(line: str) -> str:
-    """Write the validated line, preferring /output/entry.txt."""
-    text = validate(line) + "\n"
-    candidates = [os.path.join("/output", "entry.txt"), os.path.join(".", "entry.txt")]
-    last_error = None
-    for path in candidates:
+def main() -> int:
+    line = LINE.strip()
+    assert line, "entry must not be empty"
+    assert "\n" not in line and "\r" not in line, "entry must be one line"
+    assert 1 <= len(line) <= 200, f"entry must be 1-200 chars, got {len(line)}"
+    line.encode("utf-8").decode("utf-8")
+    for path in ("/output/entry.txt", "./entry.txt"):
         try:
             parent = os.path.dirname(os.path.abspath(path))
             os.makedirs(parent, exist_ok=True)
             with open(path, "w", encoding="utf-8", newline="\n") as handle:
-                handle.write(text)
-            return path
-        except OSError as exc:
-            last_error = exc
+                handle.write(line + "\n")
+            print(f"{line} ({len(line)} chars) -> {path}")
+            return 0
+        except OSError:
             continue
-    raise OSError(f"could not write entry.txt: {last_error}")
-
-
-def main() -> int:
-    path = write_entry(LINE)
-    print(f"{LINE} ({len(LINE)} chars) -> {path}")
-    return 0
+    print("could not write entry.txt", file=sys.stderr)
+    return 1
 
 
 if __name__ == "__main__":
